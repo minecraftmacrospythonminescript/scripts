@@ -1,0 +1,95 @@
+import time
+
+import minescript as m
+
+
+positions = [[79.7, 93, -6.3], [8.3, 93, -6.7]]
+
+state = 0 # 0 ist anfang zu ende, 1 ist von ende zu anfang
+
+isFarming = False
+
+def isHoldingHoe(inv):
+    for slot in inv:
+        if slot.item == "minecraft:diamond_hoe" and slot.selected == True:
+            return True
+    return False
+
+def walkAndPick(standardY):
+    x, y, z = [int(cord) for cord in m.player_position()]
+    
+    if y > standardY or y < standardY or not isHoldingHoe(m.player_inventory()): return False
+    
+    global isFarming
+    if not isFarming:
+        isFarming = True
+    
+    m.player_press_attack(True)
+    m.player_press_forward(True)
+    m.player_press_right(True)
+
+    
+    while True:
+        x, y, z = [int(cord) for cord in m.player_position()]
+        if y > standardY or y < standardY or not isHoldingHoe(m.player_inventory()): return False
+        
+        #m.echo(f"{x}, {y}, {z}, \n {int(positions[state][0])}, {int(positions[state][1])}, {int(positions[state][2])}")
+        if x == int(positions[state][0]) and y == int(positions[state][1]) and z == int(positions[state][2]):
+            endAllInputs()
+            
+            return True
+        time.sleep(0.1)
+
+
+def endAllInputs():
+    m.player_press_attack(False)
+    m.player_press_forward(False)
+    m.player_press_right(False)
+
+
+def run():
+    global isFarming, state
+    
+    tempX, tempY, tempZ = [round(cord) for cord in m.player_position()]
+
+    running = True
+    standardY = tempY
+    
+    while running:
+        inv = m.player_inventory()
+        
+        x, y, z = [round(cord) for cord in m.player_position()]
+        
+        
+        if y > standardY or y < standardY or not isHoldingHoe(inv):
+            m.echo("Break!")
+            endAllInputs()
+            
+            break
+        
+        if not isFarming:
+            if state == 0:
+                m.execute("is warp start_nether")
+                time.sleep(0.25)
+                success = walkAndPick(standardY)
+                if success:
+                    state = 1
+                    isFarming = False
+                else:
+                    endAllInputs()
+                    break
+            elif state == 1:
+                m.execute("is warp end_nether")
+                time.sleep(0.25)
+                success = walkAndPick(standardY)
+                if success:
+                    state = 0
+                    isFarming = False
+                else:
+                    endAllInputs()
+                    break
+            
+        
+        time.sleep(4)
+
+run()
